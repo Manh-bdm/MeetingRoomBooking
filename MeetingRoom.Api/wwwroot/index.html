@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Đặt phòng họp</title>
+<h1>Hệ thống đặt phòng họp</h1>
+<p id="s">Đang kết nối server…</p>
+<script>
+fetch('/api/health').then(r => r.json())
+  .then(d => s.textContent = 'Server hoạt động, có ' + d.rooms + ' phòng.')
+  .catch(() => s.textContent = 'Không kết nối được server.');
+</script>
+</html>
