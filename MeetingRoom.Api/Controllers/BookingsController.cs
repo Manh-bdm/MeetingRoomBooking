@@ -20,6 +20,7 @@ public class BookingsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll() =>
         Ok(await _db.Bookings.AsNoTracking()
+            .Where(b => b.Status == BookingStatus.Active)
             .OrderBy(b => b.StartTime)
             .Select(b => new
             {
@@ -44,6 +45,13 @@ public class BookingsController : ControllerBase
 
     [HttpPut("{id:int}")]
     public Task<IActionResult> Update(int id, BookingRequest req) => Save(id, req);
+
+    [HttpPost("/api/bookings/reset")]
+    public async Task<IActionResult> Reset()
+    {
+        await _db.Bookings.ExecuteDeleteAsync();
+        return Ok(new { message = "Đã xóa toàn bộ lịch đặt." });
+    }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Cancel(int id)
