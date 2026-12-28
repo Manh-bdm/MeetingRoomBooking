@@ -51,9 +51,9 @@ public class BookingsController : ControllerBase
         var booking = await _db.Bookings.FindAsync(id);
         if (booking == null) return NotFound(new { message = "Không tìm thấy lịch." });
 
-        booking.Status = BookingStatus.Cancelled;
+        _db.Bookings.Remove(booking);
         await _db.SaveChangesAsync();
-        return Ok(new { message = "Đã hủy lịch." });
+        return Ok(new { message = "Đã xóa lịch." });
     }
 
     // Dùng chung cho đặt mới (id = null) và sửa lịch
@@ -93,14 +93,21 @@ public class BookingsController : ControllerBase
                 return BadRequest(new { message = "Phòng không tồn tại hoặc đã ngừng hoạt động." });
 
             // Dùng < và > (không có dấu =) nên 9–10h và 10–11h không bị coi là trùng
-            var overlap = await _db.Bookings.AnyAsync(b =>
-                b.RoomId == req.RoomId &&
-                b.Status != BookingStatus.Cancelled &&
-                b.Id != (id ?? 0) &&
-                b.StartTime < req.EndTime &&
-                b.EndTime > req.StartTime);
-            if (overlap)
-                return Conflict(new { message = "Phòng đã có lịch trong khung giờ này." });
+            var overlap = await _db.Bookings
+                .AsNoTracking()
+                .Where(b =>
+                    b.RoomId == req.RoomId &&
+                    b.Status == BookingStatus.Active &&
+                    b.Id != (id ?? 0) &&
+                    b.StartTime < req.EndTime &&
+                    b.EndTime > req.StartTime)
+                .Select(b => new { b.Title, b.StartTime, b.EndTime })
+                .FirstOrDefaultAsync();
+            if (overlap != null)
+                return Conflict(new
+                {
+                    message = $"Phòng đã có lịch '{overlap.Title}' từ {overlap.StartTime:dd/MM/yyyy HH:mm} đến {overlap.EndTime:dd/MM/yyyy HH:mm}."
+                });
 
             booking.RoomId = req.RoomId;
             booking.Title = req.Title.Trim();
