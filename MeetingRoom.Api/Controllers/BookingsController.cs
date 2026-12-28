@@ -73,7 +73,12 @@ public class BookingsController : ControllerBase
             Booking? booking;
             if (id == null)
             {
-                booking = new Booking { Status = BookingStatus.Active };
+                var userId = await _db.Users.Select(u => u.Id).FirstAsync();
+                booking = new Booking
+                {
+                    UserId = userId,
+                    Status = BookingStatus.Active
+                };
                 _db.Bookings.Add(booking);
             }
             else
