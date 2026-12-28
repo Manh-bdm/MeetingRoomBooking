@@ -86,6 +86,15 @@ async function cancel(id) {
 
 $('form').onsubmit = async event => {
   event.preventDefault();
+  if (!$('roomId').value || !$('title').value || !$('startTime').value || !$('endTime').value) {
+    showMessage('Vui lòng nhập đầy đủ thông tin.', false);
+    return;
+  }
+  if ($('endTime').value <= $('startTime').value) {
+    showMessage('Giờ kết thúc phải sau giờ bắt đầu.', false);
+    return;
+  }
+
   $('submit').disabled = true;
   try {
     const data = await api(
@@ -93,7 +102,7 @@ $('form').onsubmit = async event => {
       editingId ? 'PUT' : 'POST',
       {
         roomId: Number($('roomId').value),
-        title: $('title').value,
+        title: $('title').value.trim(),
         startTime: $('startTime').value,
         endTime: $('endTime').value
       });
