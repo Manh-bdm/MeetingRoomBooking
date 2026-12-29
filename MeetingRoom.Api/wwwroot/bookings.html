@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đặt phòng họp</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px; color: #14213d; background: #f7f9fc; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: grid; gap: 4px; font-size: 14px; }
+    input, select, button { font: inherit; padding: 8px; border: 1px solid #b8c2d6; border-radius: 4px; }
+    button { cursor: pointer; background: #fff; }
+    button[type=submit] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    #message { padding: 10px; border-radius: 4px; }
+    #message.ok { background: #dcfce7; color: #14532d; }
+    #message.error { background: #fee2e2; color: #7f1d1d; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #dde3ee; }
+    tr.cancelled td { color: #8a94a8; }
+  </style>
+</head>
+<body>
+  <h1>Đặt phòng họp</h1>
+  <p id="message" role="status" hidden></p>
+
+  <form id="form">
+    <label>Phòng <select id="roomId" required></select></label>
+    <label>Tiêu đề <input id="title" required maxlength="200"></label>
+    <label>Bắt đầu <input id="startTime" type="datetime-local" required></label>
+    <label>Kết thúc <input id="endTime" type="datetime-local" required></label>
+    <div class="actions">
+      <button type="submit" id="submit">Đặt lịch</button>
+      <button type="button" id="reset" hidden>Bỏ sửa</button>
+    </div>
+  </form>
+
+  <h2>Danh sách lịch</h2>
+  <div class="table">
+    <table>
+      <thead><tr><th>Phòng</th><th>Tiêu đề</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th><th></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
+
+  <script src="js/bookings.js?v=3"></script>
+</body>
+</html>

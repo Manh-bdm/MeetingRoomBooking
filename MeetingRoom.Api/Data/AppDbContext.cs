@@ -26,10 +26,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             admin.PasswordHash = new PasswordHasher<User>().HashPassword(admin, "Admin@123");
             Users.Add(admin);
         }
-        if (!Rooms.Any())
-            Rooms.AddRange(
-                new Room { Name = "P101", Capacity = 8, Location = "Tầng 1" },
-                new Room { Name = "P201", Capacity = 20, Location = "Tầng 2" });
+        var defaultRooms = new[]
+        {
+            new Room { Name = "P101", Capacity = 8, Location = "Tầng 1" },
+            new Room { Name = "P201", Capacity = 20, Location = "Tầng 2" },
+            new Room { Name = "P301", Capacity = 12, Location = "Tầng 3" },
+            new Room { Name = "P302", Capacity = 16, Location = "Tầng 3" },
+            new Room { Name = "P303", Capacity = 10, Location = "Tầng 3" }
+        };
+
+        foreach (var room in defaultRooms)
+        {
+            if (!Rooms.Any(r => r.Name == room.Name))
+                Rooms.Add(room);
+        }
+
         SaveChanges();
     }
 }
