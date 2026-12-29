@@ -3,10 +3,17 @@
 <meta charset="utf-8">
 <title>Đặt phòng họp</title>
 <h1>Hệ thống đặt phòng họp</h1>
-<p id="s">Đang kết nối server…</p>
+<p id="info"></p>
+<button id="out">Đăng xuất</button>
 <script>
-fetch('/api/health').then(r => r.json())
-  .then(d => s.textContent = 'Server hoạt động, có ' + d.rooms + ' phòng.')
-  .catch(() => s.textContent = 'Không kết nối được server.');
+fetch('/api/auth/me').then(async r => {
+  if (!r.ok) return location.href = '/login.html';
+  const u = await r.json();
+  info.textContent = 'Xin chào ' + u.name + ' (' + (u.role === 'Admin' ? 'Admin' : 'Nhân viên') + ')';
+});
+out.onclick = async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.href = '/login.html';
+};
 </script>
 </html>

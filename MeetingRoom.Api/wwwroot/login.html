@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Đăng nhập</title>
+<style>body{font-family:sans-serif;max-width:300px;margin:60px auto}input,button{width:100%;padding:8px;margin:6px 0;box-sizing:border-box}</style>
+<h2>Đăng nhập</h2>
+<form id="f">
+  <input name="username" placeholder="Tài khoản" required>
+  <input name="password" type="password" placeholder="Mật khẩu" required>
+  <button>Đăng nhập</button>
+</form>
+<p id="msg" style="color:red"></p>
+<script>
+f.onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.fromEntries(new FormData(f)))
+  });
+  if (r.ok) location.href = '/';
+  else msg.textContent = 'Sai tài khoản hoặc mật khẩu';
+};
+</script>
+</html>
