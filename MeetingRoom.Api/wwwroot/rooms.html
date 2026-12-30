@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng họp</title>
+<style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px; color: #14213d; background: #f7f9fc; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: grid; gap: 4px; font-size: 14px; }
+    input, select, button { font: inherit; padding: 8px; border: 1px solid #b8c2d6; border-radius: 4px; }
+    button { cursor: pointer; background: #fff; }
+    button[type=submit] { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    #msg { padding: 10px; border-radius: 4px; }
+    #msg.ok { background: #dcfce7; color: #14532d; }
+    #msg.error { background: #fee2e2; color: #7f1d1d; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #dde3ee; }
+    tr.cancelled td { color: #8a94a8; }
+    a { color: #1d4ed8; }
+    input:not([type=checkbox]) { box-sizing: border-box; width: 100%; min-width: 0; }
+    form label.check { align-self: end; padding-bottom: 8px; }
+    form label.check { display: flex; align-items: center; gap: 8px; }
+    td button { margin-right: 6px; }
+  </style>
+<a href="/">← Trang chủ</a>
+<h1>Phòng họp</h1>
+<p id="msg" class="error" role="status" hidden></p>
+
+<h2>Tìm phòng</h2>
+<form id="search">
+  <label>Số người <input name="capacity" type="number" min="1"></label>
+  <label>Vị trí <input name="location"></label>
+  <label>Từ <input name="start" type="datetime-local"></label>
+  <label>Đến <input name="end" type="datetime-local"></label>
+  <div class="actions"><button type="submit">Tìm</button></div>
+</form>
+
+<div id="admin" hidden>
+  <h2 id="formTitle">Thêm phòng</h2>
+  <form id="edit">
+    <label>Tên phòng <input name="name" required></label>
+    <label>Sức chứa <input name="capacity" type="number" min="1" required></label>
+    <label>Vị trí <input name="location" required></label>
+    <label class="check"><input name="isActive" type="checkbox" checked> Đang hoạt động</label>
+    <div class="actions">
+      <button type="submit">Lưu</button>
+      <button type="reset">Hủy</button>
+    </div>
+  </form>
+</div>
+
+<h2>Danh sách phòng</h2>
+<div class="table">
+  <table>
+    <thead><tr><th>Tên</th><th>Sức chứa</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody id="list"></tbody>
+  </table>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const search = $('search'), edit = $('edit');
+let isAdmin = false, editingId = null;
+
+async function call(url, options) {
+  const r = await fetch(url, options);
+  if (r.status === 401) { location.href = '/login.html'; return null; }
+  const data = await r.json().catch(() => ({}));
+  $('msg').textContent = r.ok ? '' : (data.message || 'Có lỗi xảy ra');
+  $('msg').hidden = r.ok;
+  return r.ok ? data : null;
+}
+
+async function load() {
+  const q = new URLSearchParams([...new FormData(search)].filter(([, v]) => v));
+  const rooms = await call('/api/rooms?' + q);
+  $('list').replaceChildren();
+  for (const room of rooms || []) {
+    const tr = $('list').insertRow();
+    if (!room.isActive) tr.className = 'cancelled';
+    for (const v of [room.name, room.capacity, room.location, room.isActive ? 'Hoạt động' : 'Ngừng'])
+      tr.insertCell().textContent = v;
+    const actions = tr.insertCell();
+    if (!isAdmin) continue;
+    button(actions, 'Sửa', () => {
+      editingId = room.id;
+      for (const k of ['name', 'capacity', 'location']) edit.elements[k].value = room[k];
+      edit.elements.isActive.checked = room.isActive;
+      $('formTitle').textContent = 'Sửa phòng ' + room.name;
+    });
+    if (room.isActive) button(actions, 'Ngừng', async () => {
+      if (confirm('Ngừng hoạt động phòng ' + room.name + '?') &&
+          await call('/api/rooms/' + room.id, { method: 'DELETE' })) load();
+    });
+  }
+}
+
+function button(parent, text, onclick) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.onclick = onclick;
+  parent.append(b);
+}
+
+search.onsubmit = e => { e.preventDefault(); load(); };
+edit.onreset = () => { editingId = null; $('formTitle').textContent = 'Thêm phòng'; };
+edit.onsubmit = async e => {
+  e.preventDefault();
+  const f = edit.elements;
+  const ok = await call('/api/rooms' + (editingId ? '/' + editingId : ''), {
+    method: editingId ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: f.namedItem('name').value,
+      capacity: Number(f.capacity.value),
+      location: f.location.value,
+      isActive: f.isActive.checked
+    })
+  });
+  if (ok) { edit.reset(); load(); }
+};
+
+call('/api/auth/me').then(me => {
+  if (!me) return;
+  isAdmin = me.role === 'Admin';
+  $('admin').hidden = !isAdmin;
+  load();
+});
+</script>
+</html>

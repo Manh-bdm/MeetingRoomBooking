@@ -1,19 +1,47 @@
 <!doctype html>
 <html lang="vi">
-<meta charset="utf-8">
-<title>Đặt phòng họp</title>
-<h1>Hệ thống đặt phòng họp</h1>
-<p id="info"></p>
-<button id="out">Đăng xuất</button>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đặt phòng họp</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #14213d; background: #f7f9fc; }
+    .card { background: #fff; border: 1px solid #dde3ee; border-radius: 8px; padding: 24px; margin-top: 40px; }
+    h1 { margin-top: 0; font-size: 24px; }
+    form, label { display: grid; gap: 4px; }
+    form { gap: 12px; }
+    label { font-size: 14px; }
+    input, button { font: inherit; padding: 8px; border: 1px solid #b8c2d6; border-radius: 4px; }
+    button { cursor: pointer; background: #fff; }
+    button[type=submit], .primary { background: #1d4ed8; color: #fff; border: 1px solid #1d4ed8; border-radius: 4px; }
+    .primary { padding: 8px 16px; text-decoration: none; }
+    .menu { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    #msg { padding: 10px; border-radius: 4px; background: #fee2e2; color: #7f1d1d; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main class="card">
+  <h1>Hệ thống đặt phòng họp</h1>
+  <p id="info"></p>
+  <nav class="menu">
+    <a class="primary" href="/rooms.html">Quản lý và tìm phòng</a>
+    <a class="primary" id="bookings" href="/bookings.html" hidden>Đặt lịch</a>
+  </nav>
+  <button type="button" id="out">Đăng xuất</button>
+</main>
 <script>
 fetch('/api/auth/me').then(async r => {
   if (!r.ok) return location.href = '/login.html';
   const u = await r.json();
   info.textContent = 'Xin chào ' + u.name + ' (' + (u.role === 'Admin' ? 'Admin' : 'Nhân viên') + ')';
 });
+// Chỉ hiện nút Đặt lịch khi trang đó đã được gộp vào
+fetch('/bookings.html', { method: 'HEAD' }).then(r => bookings.hidden = !r.ok);
 out.onclick = async () => {
   await fetch('/api/auth/logout', { method: 'POST' });
   location.href = '/login.html';
 };
 </script>
+</body>
 </html>
