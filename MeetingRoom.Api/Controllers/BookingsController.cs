@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using MeetingRoom.Api.Data;
 using MeetingRoom.Api.Models;
+using MeetingRoom.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,13 +46,6 @@ public class BookingsController : ControllerBase
 
     [HttpPut("{id:int}")]
     public Task<IActionResult> Update(int id, BookingRequest req) => Save(id, req);
-
-    [HttpPost("/api/bookings/reset")]
-    public async Task<IActionResult> Reset()
-    {
-        await _db.Bookings.ExecuteDeleteAsync();
-        return Ok(new { message = "Đã xóa toàn bộ lịch đặt." });
-    }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Cancel(int id)
@@ -103,12 +97,8 @@ public class BookingsController : ControllerBase
             // Dùng < và > (không có dấu =) nên 9–10h và 10–11h không bị coi là trùng
             var overlap = await _db.Bookings
                 .AsNoTracking()
-                .Where(b =>
-                    b.RoomId == req.RoomId &&
-                    b.Status == BookingStatus.Active &&
-                    b.Id != (id ?? 0) &&
-                    b.StartTime < req.EndTime &&
-                    b.EndTime > req.StartTime)
+                .Where(b => b.RoomId == req.RoomId)
+                .Overlapping(req.StartTime, req.EndTime, id)
                 .Select(b => new { b.Title, b.StartTime, b.EndTime })
                 .FirstOrDefaultAsync();
             if (overlap != null)

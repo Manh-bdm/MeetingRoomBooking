@@ -14,8 +14,28 @@ async function api(url, method = 'GET', body) {
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined
   });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.message || `Lỗi ${res.status}`);
+
+  const contentType = res.headers.get('content-type') || '';
+  let data = null;
+  if (contentType.includes('application/json')) {
+    data = await res.json().catch(() => null);
+  } else {
+    const text = await res.text().catch(() => '');
+    data = text ? { message: text } : null;
+  }
+
+  if (!res.ok) {
+    const validationErrors = data?.errors
+      ? Object.values(data.errors).flat().join(' ')
+      : '';
+    throw new Error(
+      data?.message ||
+      data?.title ||
+      data?.detail ||
+      validationErrors ||
+      `Yêu cầu thất bại (${res.status}).`
+    );
+  }
   return data;
 }
 
@@ -61,15 +81,18 @@ function edit(b) {
   $('startTime').value = b.startTime.slice(0, 16);
   $('endTime').value = b.endTime.slice(0, 16);
   $('submit').textContent = 'Lưu thay đổi';
-  $('reset').hidden = false;
+  $('cancelEdit').hidden = false;
   $('title').focus();
 }
 
 function resetForm() {
   editingId = null;
-  $('form').reset();
+  const form = document.getElementById('form');
+  if (form instanceof HTMLFormElement) {
+    HTMLFormElement.prototype.reset.call(form);
+  }
   $('submit').textContent = 'Đặt lịch';
-  $('reset').hidden = true;
+  $('cancelEdit').hidden = true;
 }
 
 async function cancel(id) {
@@ -116,6 +139,6 @@ $('form').onsubmit = async event => {
   }
 };
 
-$('reset').onclick = resetForm;
+$('cancelEdit').onclick = resetForm;
 
 loadRooms().then(loadBookings).catch(e => showMessage(`Không tải được dữ liệu: ${e.message}`, false));
